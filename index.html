@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Web Mobile</title>
+    <link rel="stylesheet" href="apotek.css" />
+  </head>
+  <body>
+    <div class="mobile-container">
+      <header>
+        <h2>indonesia sehat</h2>
+        <div class="header-buttons">
+          <button class="header-btn" id="btnAdd">+</button>
+          <button class="header-btn" id="btnRemove">-</button>
+        </div>
+      </header>
+
+      <!-- FORM TAMBAH OBAT -->
+      <div class="add-form" id="addForm">
+        <h3>Tambah Obat</h3>
+        <input type="text" id="namaObat" placeholder="Nama obat" />
+        <input type="number" id="hargaObat" placeholder="Harga obat" />
+        <button id="btnTambah">Tambah</button>
+      </div>
+
+      <!-- FORM HAPUS OBAT -->
+      <div class="delete-form" id="deleteForm">
+        <div class="delete-header">
+          <h3>Hapus Obat</h3>
+          <button id="btnHapus" class="hapus-btn">Hapus</button>
+        </div>
+        <div id="deleteList"></div>
+      </div>
+
+      <div class="search-container">
+        <input type="text" placeholder="Cari produk..." class="search-input" />
+        <button class="search-btn">Cari</button>
+      </div>
+
+      <!-- DAFTAR OBAT HASIL TAMBAH -->
+      <div class="list-obat" id="listObat"></div>
+
+      <div class="search-results"></div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+      /* =========================
+   DOUBLE LINKED LIST
+========================= */
+      class DLLNode {
+        constructor(obat) {
+          this.data = obat;
+          this.prev = null;
+          this.next = null;
+        }
+      }
+
+      class DoubleLinkedList {
+        constructor() {
+          this.head = null;
+          this.tail = null;
+        }
+
+        tambah(obat) {
+          const node = new DLLNode(obat);
+          if (!this.head) {
+            this.head = this.tail = node;
+          } else {
+            node.prev = this.tail;
+            this.tail.next = node;
+            this.tail = node;
+          }
+        }
+
+        hapus(id) {
+          let current = this.head;
+          while (current) {
+            if (current.data.id === id) {
+              if (current.prev) current.prev.next = current.next;
+              else this.head = current.next;
+
+              if (current.next) current.next.prev = current.prev;
+              else this.tail = current.prev;
+              break;
+            }
+            current = current.next;
+          }
+        }
+
+        toArray() {
+          let arr = [];
+          let current = this.head;
+          while (current) {
+            arr.push(current.data);
+            current = current.next;
+          }
+          return arr;
+        }
+      }
+
+      /* =========================
+   BINARY SEARCH TREE
+========================= */
+      class BSTNode {
+        constructor(obat) {
+          this.data = obat;
+          this.left = null;
+          this.right = null;
+        }
+      }
+
+      class BinarySearchTree {
+        constructor() {
+          this.root = null;
+        }
+
+        insert(obat) {
+          const node = new BSTNode(obat);
+          if (!this.root) {
+            this.root = node;
+            return;
+          }
+
+          let current = this.root;
+          while (true) {
+            if (obat.nama.toLowerCase() < current.data.nama.toLowerCase()) {
+              if (!current.left) {
+                current.left = node;
+                break;
+              }
+              current = current.left;
+            } else {
+              if (!current.right) {
+                current.right = node;
+                break;
+              }
+              current = current.right;
+            }
+          }
+        }
+
+        search(keyword) {
+          let current = this.root;
+          while (current) {
+            if (current.data.nama.toLowerCase() === keyword) {
+              return current.data;
+            }
+            current =
+              keyword < current.data.nama.toLowerCase()
+                ? current.left
+                : current.right;
+          }
+          return null;
+        }
+      }
+
+      /* =========================
+   INISIALISASI
+========================= */
+      const btnAdd = document.getElementById("btnAdd");
+      const btnRemove = document.getElementById("btnRemove");
+      const btnTambah = document.getElementById("btnTambah");
+      const btnHapus = document.getElementById("btnHapus");
+
+      const addForm = document.getElementById("addForm");
+      const deleteForm = document.getElementById("deleteForm");
+      const deleteList = document.getElementById("deleteList");
+      const listObat = document.getElementById("listObat");
+
+      const namaObat = document.getElementById("namaObat");
+      const hargaObat = document.getElementById("hargaObat");
+      const searchInput = document.querySelector(".search-input");
+      const searchBtn = document.querySelector(".search-btn");
+
+      const obatList = new DoubleLinkedList(); // DLL
+      const bst = new BinarySearchTree(); // BST
+
+      listObat.style.display = "none";
+
+      /* =========================
+   BUTTON + & -
+========================= */
+      btnAdd.addEventListener("click", () => {
+        addForm.style.display =
+          addForm.style.display === "block" ? "none" : "block";
+        deleteForm.style.display = "none";
+        listObat.style.display = "none";
+      });
+
+      btnRemove.addEventListener("click", () => {
+        deleteForm.style.display =
+          deleteForm.style.display === "block" ? "none" : "block";
+        addForm.style.display = "none";
+        listObat.style.display = "none";
+        renderDeleteList();
+      });
+
+      /* =========================
+   TAMBAH OBAT (DLL + BST)
+========================= */
+      btnTambah.addEventListener("click", () => {
+        if (namaObat.value === "" || hargaObat.value === "") {
+          alert("Nama dan harga wajib diisi!");
+          return;
+        }
+
+        const obat = {
+          id: Date.now(),
+          nama: namaObat.value,
+          harga: hargaObat.value,
+        };
+
+        obatList.tambah(obat); // DLL
+        bst.insert(obat); // BST
+
+        renderList();
+        renderDeleteList();
+
+        addForm.style.display = "none";
+        listObat.style.display = "block";
+
+        namaObat.value = "";
+        hargaObat.value = "";
+      });
+
+      /* =========================
+   RENDER LIST OBAT
+========================= */
+      function renderList() {
+        listObat.innerHTML = "";
+        obatList.toArray().forEach((o) => {
+          let div = document.createElement("div");
+          div.className = "product-item";
+          div.textContent = `${o.nama} - Rp ${o.harga}`;
+          listObat.appendChild(div);
+        });
+      }
+
+      /* =========================
+   RENDER LIST HAPUS
+========================= */
+      function renderDeleteList() {
+        deleteList.innerHTML = "";
+        obatList.toArray().forEach((o) => {
+          deleteList.innerHTML += `
+      <div class="delete-item">
+        <input type="checkbox" class="cek-hapus" value="${o.id}">
+        <span>${o.nama} - Rp ${o.harga}</span>
+      </div>
+    `;
+        });
+      }
+
+      /* =========================
+   HAPUS OBAT (DLL)
+========================= */
+      btnHapus.addEventListener("click", () => {
+        const ceklis = document.querySelectorAll(".cek-hapus:checked");
+        if (ceklis.length === 0) {
+          alert("Pilih obat yang ingin dihapus!");
+          return;
+        }
+
+        ceklis.forEach((c) => obatList.hapus(Number(c.value)));
+
+        renderList();
+        renderDeleteList();
+        listObat.style.display = "block";
+      });
+
+      /* =========================
+   CARI OBAT (BST)
+========================= */
+      searchBtn.addEventListener("click", () => {
+        const keyword = searchInput.value.toLowerCase();
+        listObat.innerHTML = "";
+        listObat.style.display = "block";
+
+        if (keyword === "") {
+          renderList();
+          return;
+        }
+
+        const hasil = bst.search(keyword);
+        if (!hasil) {
+          listObat.innerHTML = "<p>Obat tidak ditemukan</p>";
+          return;
+        }
+
+        let div = document.createElement("div");
+        div.className = "product-item";
+        div.textContent = `${hasil.nama} - Rp ${hasil.harga}`;
+        listObat.appendChild(div);
+      });
+    </script>
+  </body>
+</html>
